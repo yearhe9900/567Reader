@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -83,7 +84,14 @@ fun StatsScreen() {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .padding(
+                PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 110.dp,
+                    bottom = 16.dp,
+                )
+            )
     ) {
         StatCardFull("总阅读时长", formatMs(stats.totalMs), contentColor, accent)
         Spacer(Modifier.height(12.dp))
