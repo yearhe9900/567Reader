@@ -1027,7 +1027,8 @@ private fun EInkTitleBar(
 }
 
 /**
- * 统计页玻璃标题栏：无图标，仅标题文字。
+ * 统计页玻璃标题栏：与 GlassTitleBar 样式一致（100dp、RoundedCornerShape(0.dp)、
+ * vibrancy + blur + lens + containerColor，标题文字居左底端）。
  */
 @Composable
 private fun StatsGlassTitleBar(
@@ -1037,24 +1038,24 @@ private fun StatsGlassTitleBar(
 ) {
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .height(GlassConfig.titleBarHeight + 48.dp)
             .drawBackdrop(
                 backdrop = backdrop,
-                shape = { Capsule() },
+                shape = { RoundedCornerShape(0.dp) },
                 effects = {
                     vibrancy()
                     blur(GlassConfig.blur.toPx())
                     lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
                 },
                 onDrawSurface = { drawRect(containerColor) },
-            ),
-        contentAlignment = Alignment.BottomCenter,
+            )
+            .height(100.dp)
+            .fillMaxWidth(),
+        contentAlignment = Alignment.BottomStart,
     ) {
         BasicText(
             text = "阅读统计",
-            style = TextStyle(contentColor, 18.sp),
-            modifier = Modifier.padding(bottom = 12.dp),
+            style = TextStyle(contentColor, 20.sp),
+            modifier = Modifier.padding(start = 16.dp, bottom = 12.dp),
         )
     }
 }
