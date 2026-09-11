@@ -384,15 +384,6 @@ fun MainScreen(
                         onMenuAction = { bookshelfMenuAction?.invoke(it) },
                         onMenuOpenChange = { bookshelfMenuOpen = it },
                     )
-                } else if (pagerState.currentPage == 1 && showDiscovery) {
-                    ExploreGlassTitleBar(
-                        backdrop = backdrop,
-                        searchQuery = exploreSearchQuery,
-                        onSearchQueryChange = { exploreSearchQuery = it },
-                        containerColor = containerColor,
-                        contentColor = contentColor,
-                        onGroups = { exploreGroupMenuOpen = true },
-                    )
                 } else if (pagerState.currentPage == 1) {
                     StatsGlassTitleBar(
                         backdrop = backdrop,
