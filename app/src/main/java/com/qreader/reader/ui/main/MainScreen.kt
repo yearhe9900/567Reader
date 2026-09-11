@@ -68,6 +68,7 @@ import com.qreader.reader.data.appDb
 import com.qreader.reader.data.entities.BookGroup
 import com.qreader.reader.help.config.AppConfig
 import com.qreader.reader.ui.book.group.GroupEditOverlay
+import com.qreader.reader.ui.main.stats.StatsScreen
 import com.qreader.reader.ui.book.search.SearchActivity
 import com.qreader.reader.lib.theme.accentColor
 import com.qreader.reader.lib.theme.backgroundColor
@@ -299,7 +300,11 @@ fun MainScreen(
                         currentGroupId,
                     )
 
-                    1 -> if (showDiscovery) {
+                    1 -> {
+                        statsPage()
+                    }
+
+                    2 -> if (showDiscovery) {
                         explorePage(
                             { exploreCompress = it },
                             exploreSearchQuery,
@@ -310,7 +315,11 @@ fun MainScreen(
                         settingsPage()
                     }
 
-                    2 -> settingsPage()
+                    3 -> if (showDiscovery) settingsPage()
+                    else Box(Modifier)
+
+                    4 -> if (showDiscovery) settingsPage()
+                    else Box(Modifier)
                 }
             }
         }
@@ -672,7 +681,15 @@ private fun buildTabItems(context: Context, showDiscovery: Boolean): List<Bottom
             iconSelected = R.drawable.ic_bottom_books_s,
         )
     )
-    var position = 1
+    items.add(
+        BottomTabItem(
+            position = 1,
+            label = "统计",
+            iconEmpty = R.drawable.ic_settings,
+            iconSelected = R.drawable.ic_settings,
+        )
+    )
+    var position = 2
     if (showDiscovery) {
         items.add(
             BottomTabItem(
@@ -693,6 +710,11 @@ private fun buildTabItems(context: Context, showDiscovery: Boolean): List<Bottom
     )
     return items
 }
+
+    @Composable
+    fun statsPage() {
+        StatsScreen()
+    }
 
 /**
  * 玻璃态标题栏：使用 Liquid Glass 效果（vibrancy + blur + lens）模糊背后页面内容。
