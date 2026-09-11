@@ -62,6 +62,7 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
+import com.kyant.shapes.Capsule
 import com.qreader.reader.R
 import com.qreader.reader.data.appDb
 import com.qreader.reader.data.appDb
@@ -384,6 +385,21 @@ fun MainScreen(
                         onMenuOpenChange = { bookshelfMenuOpen = it },
                     )
                 } else if (pagerState.currentPage == 1 && showDiscovery) {
+                    ExploreGlassTitleBar(
+                        backdrop = backdrop,
+                        searchQuery = exploreSearchQuery,
+                        onSearchQueryChange = { exploreSearchQuery = it },
+                        containerColor = containerColor,
+                        contentColor = contentColor,
+                        onGroups = { exploreGroupMenuOpen = true },
+                    )
+                } else if (pagerState.currentPage == 1) {
+                    StatsGlassTitleBar(
+                        backdrop = backdrop,
+                        containerColor = containerColor,
+                        contentColor = contentColor,
+                    )
+                } else if (pagerState.currentPage == 2 && showDiscovery) {
                     ExploreGlassTitleBar(
                         backdrop = backdrop,
                         searchQuery = exploreSearchQuery,
@@ -1015,6 +1031,39 @@ private fun EInkTitleBar(
             text = title,
             style = TextStyle(contentColor, 20.sp),
             modifier = Modifier.padding(start = 16.dp, bottom = 12.dp)
+        )
+    }
+}
+
+/**
+ * 统计页玻璃标题栏：无图标，仅标题文字。
+ */
+@Composable
+private fun StatsGlassTitleBar(
+    backdrop: Backdrop,
+    containerColor: Color,
+    contentColor: Color,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(GlassConfig.titleBarHeight + 48.dp)
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { Capsule() },
+                effects = {
+                    vibrancy()
+                    blur(GlassConfig.blur.toPx())
+                    lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
+                },
+                onDrawSurface = { drawRect(containerColor) },
+            ),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        BasicText(
+            text = "阅读统计",
+            style = TextStyle(contentColor, 18.sp),
+            modifier = Modifier.padding(bottom = 12.dp),
         )
     }
 }
