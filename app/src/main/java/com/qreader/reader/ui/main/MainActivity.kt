@@ -247,9 +247,9 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
         when (AppConfig.defaultHomePage) {
             "bookshelf" -> {}
             "explore" -> if (showDiscovery) {
-                selectedTab = 1
+                selectedTab = 2
             }
-            "my" -> selectedTab = if (showDiscovery) 2 else 1
+            "my" -> selectedTab = if (showDiscovery) 3 else 1
         }
     }
 
@@ -320,7 +320,7 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
         observeEvent<Boolean>(EventBus.NOTIFY_MAIN) {
             upBottomMenu()
             if (it) {
-                selectedTab = if (showDiscovery) 2 else 1
+                selectedTab = if (showDiscovery) 3 else 1
             }
         }
         observeEvent<String>(PreferKey.threadCount) {
