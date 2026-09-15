@@ -247,6 +247,8 @@ fun MainScreen(
     }
 
     // Tab 点击处理（含双击重选逻辑）
+    // 页码约定：0 书架 / 1 统计 / 2 发现(可选) / 末页 设置
+    val explorePageIndex = if (showDiscovery) 2 else -1
     fun handleTabClick(position: Int) {
         if (position == selectedTabIndex()) {
             when (position) {
@@ -258,7 +260,7 @@ fun MainScreen(
                     }
                 }
 
-                1 -> if (showDiscovery) {
+                explorePageIndex -> if (showDiscovery) {
                     if (System.currentTimeMillis() - exploreReselected > 300) {
                         exploreReselected = System.currentTimeMillis()
                     } else {
@@ -360,11 +362,14 @@ fun MainScreen(
                 enter = fadeIn(tween(160)),
                 exit = fadeOut(tween(120))
             ) {
+                // 页码：0 书架 / 1 统计 / 2 发现(可选) / 末页 设置
                 val title = when (pagerState.currentPage) {
                     0 -> currentGroupName ?: context.getString(R.string.bookshelf)
-                    1 -> if (showDiscovery) context.getString(R.string.discovery) else context.getString(R.string.setting)
-                    2 -> context.getString(R.string.setting)
-                    else -> ""
+                    1 -> "阅读统计"
+                    2 -> if (showDiscovery) context.getString(R.string.discovery)
+                    else context.getString(R.string.setting)
+                    3 -> context.getString(R.string.setting)
+                    else -> context.getString(R.string.setting)
                 }
                 if (isEInkMode) {
                     EInkTitleBar(
@@ -385,8 +390,10 @@ fun MainScreen(
                         onMenuOpenChange = { bookshelfMenuOpen = it },
                     )
                 } else if (pagerState.currentPage == 1) {
-                    StatsGlassTitleBar(
+                    // 与书架/设置共用 GlassTitleBar，保证 blur/lens/chromatic 完全一致
+                    GlassTitleBar(
                         backdrop = backdrop,
+                        title = "阅读统计",
                         containerColor = containerColor,
                         contentColor = contentColor,
                     )
@@ -412,7 +419,8 @@ fun MainScreen(
 
         // 发现页分组玻璃下拉：与书架菜单共用 GlassDropdownMenu，
         // 必须放在全屏外层 Box（backdrop 捕获层之外）才能正确采样与点击穿透。
-        if (pagerState.currentPage == 1 && showDiscovery) {
+        // 页码：发现在 page 2（showDiscovery 时）
+        if (showDiscovery && pagerState.currentPage == 2) {
             GlassDropdownMenu(
                 expanded = exploreGroupMenuOpen,
                 onDismissRequest = { exploreGroupMenuOpen = false },
@@ -745,7 +753,11 @@ private fun GlassTitleBar(
                 effects = {
                     vibrancy()
                     blur(GlassConfig.blur.toPx())
-                    lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
+                    lens(
+                        GlassConfig.lensX.toPx(),
+                        GlassConfig.lensY.toPx(),
+                        chromaticAberration = GlassConfig.chromaticAberration,
+                    )
                 },
                 onDrawSurface = { drawRect(containerColor) }
             )
@@ -791,7 +803,11 @@ private fun BookshelfGlassTitleBar(
                 effects = {
                     vibrancy()
                     blur(GlassConfig.blur.toPx())
-                    lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
+                    lens(
+                        GlassConfig.lensX.toPx(),
+                        GlassConfig.lensY.toPx(),
+                        chromaticAberration = GlassConfig.chromaticAberration,
+                    )
                 },
                 onDrawSurface = { drawRect(containerColor) }
             )
@@ -823,7 +839,11 @@ private fun BookshelfGlassTitleBar(
                         effects = {
                             vibrancy()
                             blur(GlassConfig.blur.toPx())
-                            lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
+                            lens(
+                                GlassConfig.lensX.toPx(),
+                                GlassConfig.lensY.toPx(),
+                                chromaticAberration = GlassConfig.chromaticAberration,
+                            )
                         },
                         onDrawSurface = { drawRect(containerColor.copy(alpha = GlassConfig.glassButtonSurfaceAlpha)) }
                     )
@@ -849,7 +869,11 @@ private fun BookshelfGlassTitleBar(
                         effects = {
                             vibrancy()
                             blur(GlassConfig.blur.toPx())
-                            lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
+                            lens(
+                                GlassConfig.lensX.toPx(),
+                                GlassConfig.lensY.toPx(),
+                                chromaticAberration = GlassConfig.chromaticAberration,
+                            )
                         },
                         onDrawSurface = { drawRect(containerColor.copy(alpha = GlassConfig.glassButtonSurfaceAlpha)) }
                     )
@@ -875,7 +899,11 @@ private fun BookshelfGlassTitleBar(
                         effects = {
                             vibrancy()
                             blur(GlassConfig.blur.toPx())
-                            lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
+                            lens(
+                                GlassConfig.lensX.toPx(),
+                                GlassConfig.lensY.toPx(),
+                                chromaticAberration = GlassConfig.chromaticAberration,
+                            )
                         },
                         onDrawSurface = { drawRect(containerColor.copy(alpha = GlassConfig.glassButtonSurfaceAlpha)) }
                     )
@@ -918,7 +946,11 @@ private fun ExploreGlassTitleBar(
                 effects = {
                     vibrancy()
                     blur(GlassConfig.blur.toPx())
-                    lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
+                    lens(
+                        GlassConfig.lensX.toPx(),
+                        GlassConfig.lensY.toPx(),
+                        chromaticAberration = GlassConfig.chromaticAberration,
+                    )
                 },
                 onDrawSurface = { drawRect(containerColor) }
             )
@@ -941,7 +973,11 @@ private fun ExploreGlassTitleBar(
                         effects = {
                             vibrancy()
                             blur(GlassConfig.blur.toPx())
-                            lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
+                            lens(
+                                GlassConfig.lensX.toPx(),
+                                GlassConfig.lensY.toPx(),
+                                chromaticAberration = GlassConfig.chromaticAberration,
+                            )
                         },
                         onDrawSurface = { drawRect(containerColor.copy(alpha = GlassConfig.glassButtonSurfaceAlpha)) }
                     )
@@ -981,7 +1017,11 @@ private fun ExploreGlassTitleBar(
                         effects = {
                             vibrancy()
                             blur(GlassConfig.blur.toPx())
-                            lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
+                            lens(
+                                GlassConfig.lensX.toPx(),
+                                GlassConfig.lensY.toPx(),
+                                chromaticAberration = GlassConfig.chromaticAberration,
+                            )
                         },
                         onDrawSurface = { drawRect(containerColor.copy(alpha = GlassConfig.glassButtonSurfaceAlpha)) }
                     )
@@ -1026,36 +1066,4 @@ private fun EInkTitleBar(
     }
 }
 
-/**
- * 统计页玻璃标题栏：与 GlassTitleBar 样式一致（100dp、RoundedCornerShape(0.dp)、
- * vibrancy + blur + lens + containerColor，标题文字居左底端）。
- */
-@Composable
-private fun StatsGlassTitleBar(
-    backdrop: Backdrop,
-    containerColor: Color,
-    contentColor: Color,
-) {
-    Box(
-        modifier = Modifier
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { RoundedCornerShape(0.dp) },
-                effects = {
-                    vibrancy()
-                    blur(GlassConfig.blur.toPx())
-                    lens(GlassConfig.lensX.toPx(), GlassConfig.lensY.toPx())
-                },
-                onDrawSurface = { drawRect(containerColor) },
-            )
-            .height(100.dp)
-            .fillMaxWidth(),
-        contentAlignment = Alignment.BottomStart,
-    ) {
-        BasicText(
-            text = "阅读统计",
-            style = TextStyle(contentColor, 20.sp),
-            modifier = Modifier.padding(start = 16.dp, bottom = 12.dp),
-        )
-    }
-}
+

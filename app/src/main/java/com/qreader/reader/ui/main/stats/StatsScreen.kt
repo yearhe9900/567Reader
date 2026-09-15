@@ -2,6 +2,7 @@ package com.qreader.reader.ui.main.stats
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +22,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.qreader.reader.data.appDb
 import com.qreader.reader.data.entities.ReadRecord
 import com.qreader.reader.help.config.ReadBookConfig
+import com.qreader.reader.lib.theme.backgroundColor
 import com.qreader.reader.ui.compose.glass.GlassConfig
 import com.qreader.reader.utils.ColorUtils
 import kotlinx.coroutines.Dispatchers
@@ -38,13 +42,19 @@ import java.util.Calendar
 
 /**
  * 阅读统计页面（主界面 tab）。
- * 数据来自 [ReadRecord] 表，readTime 单位毫秒。
+ *
+ * 结构对齐 [com.qreader.reader.ui.main.my.MySettingsScreen]：
+ *  - 背景层：固定垂直渐变（pageBg → mid → pageBg），供 MainScreen layerBackdrop 采样；
+ *    纯色 blur 后仍是纯色，标题栏/导航栏玻璃会隐形，渐变提供视觉变化让 blur/lens 可见。
+ *  - 内容层：可滚动列表叠在渐变之上，不设背景，滚动时文字滑入标题栏下方强化毛玻璃观感。
  */
 @Composable
 fun StatsScreen() {
+    val context = LocalContext.current
     val isLight = ColorUtils.isColorLight(ReadBookConfig.bgMeanColor)
     val contentColor = GlassConfig.contentColor(isLight)
     val accent = GlassConfig.toggleAccentColor(isLight)
+    val pageBg = Color(context.backgroundColor)
 
     data class Stats(
         val totalMs: Long = 0L,
@@ -80,60 +90,82 @@ fun StatsScreen() {
         value = Stats(total, today, week, month, rank, recent)
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 110.dp,
-                    bottom = 16.dp,
+    Box(Modifier.fillMaxSize()) {
+        // ── 背景采样层：固定渐变，不随内容滚动（对齐 MySettingsScreen）──
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = if (isLight) listOf(
+                            pageBg,
+                            GlassConfig.dialogBackdropLightMid,
+                            pageBg,
+                        ) else listOf(
+                            pageBg,
+                            GlassConfig.dialogBackdropDarkMid,
+                            pageBg,
+                        )
+                    )
                 )
-            )
-    ) {
-        StatCardFull("总阅读时长", formatMs(stats.totalMs), contentColor, accent)
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth()) {
-            StatCard("今日", stats.todayMs, contentColor, accent, Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
-            StatCard("本周", stats.weekMs, contentColor, accent, Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
-            StatCard("本月", stats.monthMs, contentColor, accent, Modifier.weight(1f))
-        }
-        if (stats.bookRank.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            BasicText("阅读排行", style = TextStyle(contentColor.copy(alpha = 0.6f), 13.sp), modifier = Modifier.padding(bottom = 8.dp))
-            stats.bookRank.forEachIndexed { idx, item ->
-                val (name, ms) = item
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BasicText("${idx + 1}", style = TextStyle(accent, 14.sp), modifier = Modifier.width(24.dp))
-                    BasicText(name, style = TextStyle(contentColor, 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    BasicText(formatMs(ms), style = TextStyle(contentColor.copy(alpha = 0.6f), 12.sp))
+        )
+
+        // ── 内容层：可滚动统计项 ──
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 110.dp,
+                        bottom = 88.dp,
+                    )
+                )
+        ) {
+            StatCardFull("总阅读时长", formatMs(stats.totalMs), contentColor, accent)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth()) {
+                StatCard("今日", stats.todayMs, contentColor, accent, Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                StatCard("本周", stats.weekMs, contentColor, accent, Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                StatCard("本月", stats.monthMs, contentColor, accent, Modifier.weight(1f))
+            }
+            if (stats.bookRank.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                BasicText("阅读排行", style = TextStyle(contentColor.copy(alpha = 0.6f), 13.sp), modifier = Modifier.padding(bottom = 8.dp))
+                stats.bookRank.forEachIndexed { idx, item ->
+                    val (name, ms) = item
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BasicText("${idx + 1}", style = TextStyle(accent, 14.sp), modifier = Modifier.width(24.dp))
+                        BasicText(name, style = TextStyle(contentColor, 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        BasicText(formatMs(ms), style = TextStyle(contentColor.copy(alpha = 0.6f), 12.sp))
+                    }
                 }
             }
-        }
-        if (stats.recent.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            BasicText("最近阅读", style = TextStyle(contentColor.copy(alpha = 0.6f), 13.sp), modifier = Modifier.padding(bottom = 8.dp))
-            stats.recent.forEach { r ->
-                val rel = DateUtils.getRelativeTimeSpanString(r.lastRead).toString()
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BasicText(r.bookName, style = TextStyle(contentColor, 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    BasicText("${formatMs(r.readTime)}  $rel", style = TextStyle(contentColor.copy(alpha = 0.5f), 12.sp))
+            if (stats.recent.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                BasicText("最近阅读", style = TextStyle(contentColor.copy(alpha = 0.6f), 13.sp), modifier = Modifier.padding(bottom = 8.dp))
+                stats.recent.forEach { r ->
+                    val rel = DateUtils.getRelativeTimeSpanString(r.lastRead).toString()
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BasicText(r.bookName, style = TextStyle(contentColor, 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        BasicText("${formatMs(r.readTime)}  $rel", style = TextStyle(contentColor.copy(alpha = 0.5f), 12.sp))
+                    }
                 }
             }
-        }
-        if (stats.totalMs == 0L) {
-            Spacer(Modifier.height(80.dp))
-            BasicText("暂无阅读记录，开始阅读后自动统计", style = TextStyle(contentColor.copy(alpha = 0.4f), 14.sp), modifier = Modifier.fillMaxWidth())
+            if (stats.totalMs == 0L) {
+                Spacer(Modifier.height(80.dp))
+                BasicText("暂无阅读记录，开始阅读后自动统计", style = TextStyle(contentColor.copy(alpha = 0.4f), 14.sp), modifier = Modifier.fillMaxWidth())
+            }
         }
     }
 }

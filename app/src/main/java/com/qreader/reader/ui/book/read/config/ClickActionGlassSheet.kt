@@ -1,6 +1,8 @@
 package com.qreader.reader.ui.book.read.config
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -8,11 +10,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
@@ -30,24 +37,33 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.shapes.Capsule
 import com.qreader.reader.R
 import com.qreader.reader.constant.PreferKey
 import com.qreader.reader.help.config.AppConfig
 import com.qreader.reader.help.config.ReadBookConfig
 import com.qreader.reader.lib.dialogs.selector
 import com.qreader.reader.ui.compose.glass.GlassConfig
-import com.qreader.reader.ui.compose.glass.LiquidGlassDialog
 import com.qreader.reader.utils.ColorUtils
 import com.qreader.reader.utils.putPrefInt
 
 /**
- * 点击区域设置玻璃全屏浮层（替代 ClickActionConfigDialog）。
+ * 点击区域设置 —— 全屏 3×3 浮层（对齐原版 legado）。
  *
- * 3×3 区域点选动作；关闭时 [AppConfig.detectClickArea]。
+ * 九宫格铺满整屏，格子位置与阅读页实际点击热区一一对应，
+ * 所见即所得：点哪格就配置哪一块的动作。
+ * 关闭时回写 [AppConfig.detectClickArea]。
  */
 @Composable
 fun ClickActionGlassSheet(
@@ -55,9 +71,10 @@ fun ClickActionGlassSheet(
     onDismiss: () -> Unit,
 ) {
     val activity = LocalContext.current as? android.app.Activity ?: return
-    val contentColor = GlassConfig.contentColor(
-        ColorUtils.isColorLight(ReadBookConfig.bgMeanColor)
-    )
+    val isLightPage = ColorUtils.isColorLight(ReadBookConfig.bgMeanColor)
+    val contentColor = GlassConfig.contentColor(isLightPage)
+    val accentColor = GlassConfig.toggleAccentColor(isLightPage)
+
     val actions = remember {
         linkedMapOf(
             -1 to activity.getString(R.string.non_action),
@@ -103,29 +120,27 @@ fun ClickActionGlassSheet(
         onDispose { AppConfig.detectClickArea() }
     }
 
-    LiquidGlassDialog(
-        backdrop = backdrop,
-        onDismiss = onDismiss,
-        modifier = Modifier
-            .fillMaxWidth(0.92f)
-            .padding(vertical = 24.dp),
-        cardRadius = GlassConfig.dialogCardRadius,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-        alignment = Alignment.Center,
-        showScrim = false,
-    ) { colors ->
+    BackHandler(onBack = onDismiss)
+
+    // 全屏半透明压暗，正文仍隐约可见，便于对照实际阅读位置
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            ),
+    ) {
+        // 3×3 热区网格：铺满整屏（避开系统栏），与 ReadView 点击分区一致
         Column(
             Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 8.dp, vertical = 8.dp),
         ) {
-            BasicText(
-                text = stringResource(R.string.click_regional_config),
-                style = TextStyle(colors.contentColor, 18.sp),
-            )
-            Spacer(Modifier.height(16.dp))
-
             val cells = listOf(
                 Triple(tl, PreferKey.clickActionTL) { v: String? -> tl = v },
                 Triple(tc, PreferKey.clickActionTC) { v: String? -> tc = v },
@@ -139,59 +154,82 @@ fun ClickActionGlassSheet(
             )
             cells.chunked(3).forEach { row ->
                 Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     row.forEach { (label, key, set) ->
                         ZoneCell(
                             label = label ?: "",
-                            contentColor = colors.contentColor,
-                            containerColor = colors.containerColor,
+                            contentColor = contentColor,
+                            accentColor = accentColor,
                             onClick = { pick(key, set) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxSize(),
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
             }
+        }
 
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_close_with__shadow),
-                    contentDescription = null,
-                    tint = colors.contentColor,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(colors.containerColor.copy(alpha = 0.3f))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onDismiss,
-                        )
-                        .padding(10.dp),
-                )
-            }
+        // 顶部提示 + 关闭
+        Row(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(
+                text = stringResource(R.string.click_regional_config),
+                style = TextStyle(contentColor, 16.sp, fontWeight = FontWeight.Medium),
+                modifier = Modifier.weight(1f),
+            )
+            BasicText(
+                text = "点击格子设置动作 · 点空白关闭",
+                style = TextStyle(contentColor.copy(alpha = 0.7f), 12.sp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Icon(
+                painter = painterResource(R.drawable.ic_close_with__shadow),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(Capsule())
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismiss,
+                    )
+                    .padding(8.dp),
+            )
         }
     }
 }
 
+/**
+ * 全屏网格中的一格：半透明玻璃底 + 动作名。
+ * 点击不冒泡到外层关闭逻辑（消费点击）。
+ */
 @Composable
 private fun ZoneCell(
     label: String,
     contentColor: Color,
-    containerColor: Color,
+    accentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier
-            .height(64.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(containerColor.copy(alpha = 0.35f))
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(1.dp, contentColor.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -201,8 +239,17 @@ private fun ZoneCell(
     ) {
         BasicText(
             text = label,
-            style = TextStyle(contentColor, 13.sp, textAlign = TextAlign.Center),
-            modifier = Modifier.padding(4.dp),
+            style = TextStyle(
+                color = if (label.isEmpty()) contentColor.copy(alpha = 0.4f)
+                else if (label == "无" || label.equals("None", true)) contentColor.copy(alpha = 0.5f)
+                else accentColor,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Medium,
+            ),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
         )
     }
 }

@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -159,6 +162,7 @@ fun BookshelfPage(
             .fillMaxSize()
             .background(Color(context.backgroundColor)),
     ) {
+        val pullToRefreshState = rememberPullToRefreshState()
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = {
@@ -169,9 +173,20 @@ fun BookshelfPage(
                     isRefreshing = false
                 }
             },
+            state = pullToRefreshState,
             modifier = Modifier
                 .fillMaxSize()
                 .navigationBarsPadding(),
+            // 默认 indicator 贴容器顶，会被 100dp 玻璃标题栏盖住；下移到标题栏下缘
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = BookshelfListTopPadding),
+                    isRefreshing = isRefreshing,
+                    state = pullToRefreshState,
+                )
+            },
         ) {
             if (books.isEmpty()) {
                 Box(

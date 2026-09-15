@@ -183,7 +183,8 @@ fun LiquidBottomTabs(
                         blur(GlassConfig.blur.toPx())
                         lens(
                             GlassConfig.lensX.toPx(),
-                            GlassConfig.lensY.toPx()
+                            GlassConfig.lensY.toPx(),
+                            chromaticAberration = GlassConfig.chromaticAberration,
                         )
                     },
                     layerBlock = {
@@ -224,7 +225,8 @@ fun LiquidBottomTabs(
                             blur(GlassConfig.blur.toPx())
                             lens(
                                 GlassConfig.lensX.toPx() * progress,
-                                GlassConfig.lensY.toPx() * progress
+                                GlassConfig.lensY.toPx() * progress,
+                                chromaticAberration = GlassConfig.chromaticAberration,
                             )
                         },
                         highlight = {

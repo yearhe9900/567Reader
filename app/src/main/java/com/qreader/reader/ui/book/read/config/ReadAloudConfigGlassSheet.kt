@@ -40,6 +40,10 @@ fun ReadAloudConfigGlassSheet(
     val tag = remember { "read_aloud_config_glass_sheet" }
     val isLightPage = remember { ColorUtils.isColorLight(ReadBookConfig.bgMeanColor) }
 
+    // 与 MoreConfigGlassSheet 同：组合期先 attach，避免 Fragment 首绑读到 null backdrop
+    remember(backdrop, isLightPage) {
+        GlassToggleHost.attach(backdrop, isLightPage)
+    }
     DisposableEffect(backdrop, isLightPage) {
         GlassToggleHost.attach(backdrop, isLightPage)
         onDispose { GlassToggleHost.detach() }

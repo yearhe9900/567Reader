@@ -2,6 +2,9 @@ package com.qreader.reader.lib.prefs
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.View
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,25 +63,40 @@ class SwitchPreference(context: Context, attrs: AttributeSet) :
         )
         val composeView = holder.findViewById(R.id.glass_toggle) as? ComposeView
         composeView?.apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                SwitchToggleContent(
-                    isChecked = { isChecked },
-                    onCheckedChange = { checked ->
-                        if (isChecked != checked) {
-                            isChecked = checked
-                        }
-                    },
-                    backdrop = GlassToggleHost.backdrop,
-                    isLightTheme = GlassToggleHost.isLightTheme,
-                )
+            // 策略只设一次：重复 setViewCompositionStrategy 可能销毁在用组合，
+            // 表现为滑动复用后点击无按压动画。
+            if (getTag(R.id.glass_toggle) != true) {
+                setTag(R.id.glass_toggle, true)
+                // RecyclerView 复用：detach 销毁组合，attach 时由 ComposeView
+                // 按已 setContent 的 content 自动重建；不要再挂 attach 监听二次 setContent。
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             }
+            bindToggleContent(this)
         }
         super.onBindViewHolder(holder)
         onLongClick?.let { listener ->
             holder.itemView.setOnLongClickListener {
                 listener.invoke(this)
             }
+        }
+    }
+
+    private fun bindToggleContent(composeView: ComposeView) {
+        composeView.setContent {
+            // 用 Compose State 镜像 isChecked，保证点击后 snapshotFlow 能观察到变化
+            val checkedState = remember { mutableStateOf(isChecked) }
+            SideEffect { checkedState.value = isChecked }
+            SwitchToggleContent(
+                isChecked = { checkedState.value },
+                onCheckedChange = { checked ->
+                    checkedState.value = checked
+                    if (isChecked != checked) {
+                        isChecked = checked
+                    }
+                },
+                backdrop = GlassToggleHost.backdrop,
+                isLightTheme = GlassToggleHost.isLightTheme,
+            )
         }
     }
 
@@ -109,7 +128,7 @@ private fun SwitchToggleContent(
     }
 }
 
-/** 无 backdrop 时的静态开关：尺寸/配色仍走 [GlassConfig]，不散落硬编码。 */
+/** 无 backdrop 时的开关：尺寸/配色仍走 [GlassConfig]；补上滑块位移动画，避免「点击无动画」。 */
 @Composable
 private fun FlatToggle(
     selected: () -> Boolean,
@@ -117,15 +136,17 @@ private fun FlatToggle(
     isLightTheme: Boolean,
 ) {
     var checked by remember { mutableStateOf(selected()) }
-    // 外部 isChecked 变化时同步（RecyclerView 复用）
-    androidx.compose.runtime.SideEffect {
-        checked = selected()
-    }
-    val track = if (checked) {
-        GlassConfig.toggleAccentColor(isLightTheme)
-    } else {
-        GlassConfig.toggleTrackColor(isLightTheme)
-    }
+    SideEffect { checked = selected() }
+    val fraction by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "flatToggle",
+    )
+    val track = lerpColor(
+        GlassConfig.toggleTrackColor(isLightTheme),
+        GlassConfig.toggleAccentColor(isLightTheme),
+        fraction,
+    )
     val thumbTravel = GlassConfig.toggleWidth - GlassConfig.toggleHeight
     Box(
         modifier = Modifier
@@ -145,11 +166,21 @@ private fun FlatToggle(
         Box(
             Modifier
                 .graphicsLayer {
-                    translationX = if (checked) thumbTravel.toPx() else 0f
+                    translationX = thumbTravel.toPx() * fraction
                 }
                 .size(24.dp)
                 .clip(CircleShape)
                 .background(Color.White)
         )
     }
+}
+
+private fun lerpColor(start: Color, stop: Color, fraction: Float): Color {
+    val t = fraction.coerceIn(0f, 1f)
+    return Color(
+        red = start.red + (stop.red - start.red) * t,
+        green = start.green + (stop.green - start.green) * t,
+        blue = start.blue + (stop.blue - start.blue) * t,
+        alpha = start.alpha + (stop.alpha - start.alpha) * t,
+    )
 }

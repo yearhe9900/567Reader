@@ -72,7 +72,7 @@
         app:isBottomBackground="true" />
 
     <com.qreader.reader.lib.prefs.SwitchPreference
-        android:defaultValue="false"
+        android:defaultValue="true"
         android:key="optimizeRender"
         android:title="@string/enable_optimize_render"
         app:iconSpaceReserved="false"

@@ -90,6 +90,18 @@ object ReadBookConfig {
             configList.clear()
             configList.addAll(it)
         }
+        // 旧默认「章节名|空白|页码和进度」迁移为「章节名|页码|进度」；用户已改过的槽位不动
+        configList.forEach { migrateFooterTips(it) }
+    }
+
+    private fun migrateFooterTips(c: Config) {
+        if (c.tipFooterLeft == ReadTipConfig.chapterTitle &&
+            c.tipFooterMiddle == ReadTipConfig.none &&
+            c.tipFooterRight == ReadTipConfig.pageAndTotal
+        ) {
+            c.tipFooterMiddle = ReadTipConfig.page
+            c.tipFooterRight = ReadTipConfig.totalProgress
+        }
     }
 
     fun initShareConfig() {
@@ -104,6 +116,7 @@ object ReadBookConfig {
             }
         }
         shareConfig = c ?: configList.getOrNull(5) ?: Config()
+        migrateFooterTips(shareConfig)
     }
 
     fun upBg(width: Int, height: Int) {
@@ -588,8 +601,8 @@ object ReadBookConfig {
         var tipHeaderMiddle: Int = ReadTipConfig.none,
         var tipHeaderRight: Int = ReadTipConfig.battery,
         var tipFooterLeft: Int = ReadTipConfig.chapterTitle,
-        var tipFooterMiddle: Int = ReadTipConfig.none,
-        var tipFooterRight: Int = ReadTipConfig.pageAndTotal,
+        var tipFooterMiddle: Int = ReadTipConfig.page,
+        var tipFooterRight: Int = ReadTipConfig.totalProgress,
         var tipColor: Int = 0,
         var tipDividerColor: Int = -1,
         var headerMode: Int = 0,

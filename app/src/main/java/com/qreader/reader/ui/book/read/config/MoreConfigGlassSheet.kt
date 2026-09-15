@@ -77,6 +77,10 @@ fun MoreConfigGlassSheet(
     val tag = remember { "more_config_glass_sheet" }
     val isLightPage = remember { ColorUtils.isColorLight(ReadBookConfig.bgMeanColor) }
 
+    // 组合期先挂上采样源（先于 AndroidView/Fragment 绑定），避免首帧 Switch 读到 null
+    remember(backdrop, isLightPage) {
+        GlassToggleHost.attach(backdrop, isLightPage)
+    }
     DisposableEffect(backdrop, isLightPage) {
         GlassToggleHost.attach(backdrop, isLightPage)
         onDispose { GlassToggleHost.detach() }
@@ -97,6 +101,7 @@ fun MoreConfigGlassSheet(
     ) {
         AndroidView(
             factory = { ctx ->
+                GlassToggleHost.attach(backdrop, isLightPage)
                 FrameLayout(ctx).apply {
                     id = containerId
                     layoutParams = ViewGroup.LayoutParams(
