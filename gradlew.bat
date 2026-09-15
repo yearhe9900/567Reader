@@ -24,7 +24,7 @@
 @rem ##########################################################################
 
 @rem Set local scope for the variables, and ensure extensions are enabled
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 
 set DIRNAME=%~dp0
 if "%DIRNAME%"=="" set DIRNAME=.
@@ -70,12 +70,19 @@ echo location of your Java installation. 1>&2
 :execute
 @rem Setup the command line
 
-
+@rem Auto-load signing properties from local.properties
+set "SIGNING_PROPS="
+if exist "%APP_HOME%\local.properties" (
+    for /f "usebackq tokens=1,* delims==" %%a in ("%APP_HOME%\local.properties") do (
+        set "prop=%%a"
+        if /i "!prop:~0,8!"=="RELEASE" set "SIGNING_PROPS=!SIGNING_PROPS! -P%%a=%%b"
+    )
+)
 
 @rem Execute gradlew
 @rem endlocal doesn't take effect until after the line is parsed and variables are expanded
 @rem which allows us to clear the local environment before executing the java command
-endlocal & "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
+endlocal & "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% %SIGNING_PROPS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel
 
 :exitWithErrorLevel
 @rem Use "%COMSPEC%" /c exit to allow operators to work properly in scripts
