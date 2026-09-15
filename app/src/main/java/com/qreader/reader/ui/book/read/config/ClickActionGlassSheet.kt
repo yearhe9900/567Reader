@@ -122,11 +122,26 @@ fun ClickActionGlassSheet(
 
     BackHandler(onBack = onDismiss)
 
-    // 全屏半透明压暗，正文仍隐约可见，便于对照实际阅读位置
+    // 全屏玻璃：模糊正文 + 压暗，格子文字才读得清（纯半透明黑会和正文糊在一起）
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.45f))
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { RoundedCornerShape(0.dp) },
+                effects = {
+                    if (!AppConfig.isEInkMode) {
+                        blur(20f.dp.toPx())
+                        colorControls(
+                            brightness = 0.78f,
+                            saturation = 0.55f,
+                        )
+                    }
+                },
+                onDrawSurface = {
+                    drawRect(Color.Black.copy(alpha = if (AppConfig.isEInkMode) 0.55f else 0.38f))
+                },
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

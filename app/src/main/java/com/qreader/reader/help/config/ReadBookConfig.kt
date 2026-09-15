@@ -90,17 +90,37 @@ object ReadBookConfig {
             configList.clear()
             configList.addAll(it)
         }
-        // 旧默认「章节名|空白|页码和进度」迁移为「章节名|页码|进度」；用户已改过的槽位不动
+        // 页脚对齐原版 legado：左章节名，右「页码+进度」（pageAndTotal）
+        // 用户已改过的槽位不动
         configList.forEach { migrateFooterTips(it) }
     }
 
     private fun migrateFooterTips(c: Config) {
+        // assets 默认曾是「书名|空白|页码和进度」，与原版 legado 不符；
+        // 左侧只要是书名就改成章节名（用户在「界面→信息」里明确改过的其它槽位不动）
+        if (c.tipFooterLeft == ReadTipConfig.bookName) {
+            c.tipFooterLeft = ReadTipConfig.chapterTitle
+        }
+        // PageView.getTipView 按值匹配槽位，chapterTitle 会先命中页眉；
+        // 页脚也要章节名时必须让页眉让位，否则页脚左侧空白
         if (c.tipFooterLeft == ReadTipConfig.chapterTitle &&
-            c.tipFooterMiddle == ReadTipConfig.none &&
-            c.tipFooterRight == ReadTipConfig.pageAndTotal
+            c.tipHeaderLeft == ReadTipConfig.chapterTitle
         ) {
-            c.tipFooterMiddle = ReadTipConfig.page
-            c.tipFooterRight = ReadTipConfig.totalProgress
+            c.tipHeaderLeft = ReadTipConfig.none
+        }
+        if (c.tipFooterLeft != ReadTipConfig.chapterTitle) return
+        // 目标：「章节名|空白|页码和进度」
+        if (c.tipFooterMiddle == ReadTipConfig.none &&
+            c.tipFooterRight == ReadTipConfig.pageAndTotal
+        ) return
+        val isLegacyThreeSlot =
+            (c.tipFooterMiddle == ReadTipConfig.page &&
+                c.tipFooterRight == ReadTipConfig.totalProgress) ||
+                (c.tipFooterMiddle == ReadTipConfig.totalProgress &&
+                    c.tipFooterRight == ReadTipConfig.page)
+        if (isLegacyThreeSlot) {
+            c.tipFooterMiddle = ReadTipConfig.none
+            c.tipFooterRight = ReadTipConfig.pageAndTotal
         }
     }
 
@@ -601,8 +621,8 @@ object ReadBookConfig {
         var tipHeaderMiddle: Int = ReadTipConfig.none,
         var tipHeaderRight: Int = ReadTipConfig.battery,
         var tipFooterLeft: Int = ReadTipConfig.chapterTitle,
-        var tipFooterMiddle: Int = ReadTipConfig.page,
-        var tipFooterRight: Int = ReadTipConfig.totalProgress,
+        var tipFooterMiddle: Int = ReadTipConfig.none,
+        var tipFooterRight: Int = ReadTipConfig.pageAndTotal,
         var tipColor: Int = 0,
         var tipDividerColor: Int = -1,
         var headerMode: Int = 0,

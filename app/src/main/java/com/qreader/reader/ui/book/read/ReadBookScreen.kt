@@ -95,7 +95,8 @@ fun ReadBookScreen(
         )
 
         // ── 设置玻璃底部面板（采样 ReadView，必须在捕获层之外）──
-        if (state.showMoreConfigDialog) {
+        // 打开点击区域设置时隐藏，避免两层浮层叠在一起糊成一团
+        if (state.showMoreConfigDialog && !state.showClickActionDialog) {
             MoreConfigGlassSheet(
                 backdrop = readBackdrop,
                 onDismiss = {
