@@ -116,9 +116,10 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'cronet-proguard-rules.pro'
         }
         debug {
-            if (project.hasProperty("RELEASE_STORE_FILE")) {
-                signingConfig signingConfigs.myConfig
-            }
+            // debug 固定使用 Android 默认调试证书（~/.android/debug.keystore）。
+            // 注意：不要在这里挂 signingConfigs.myConfig —— 一旦 local.properties 提供了
+            // RELEASE_*，hasProperty 就恒为真，debug 会改用 release 证书签名，
+            // 与手机上已装的调试卷签名冲突，报 INSTALL_FAILED_UPDATE_INCOMPATIBLE。
             manifestPlaceholders.put("app_name", "@string/app_name")
 
             applicationIdSuffix '.debug'
