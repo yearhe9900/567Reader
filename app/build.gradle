@@ -14,6 +14,24 @@ plugins {
 }
 apply from: 'download.gradle'
 
+// ── 从 local.properties 自动加载 release 签名配置 ──
+// local.properties 不进版本库；在此读取后写入 project.ext，使下面 signingConfigs 里的
+// `project.hasProperty("RELEASE_STORE_FILE")` 判定成立。
+// 好处：无论用 ./gradlew、gradlew.bat 还是 Android Studio 构建，release 都自动带证书，
+// 不依赖包装脚本（包装脚本会在 `gradle wrapper` 更新时被覆盖）。
+// 注意：命令行显式传入的 -PRELEASE_* 优先级更高（已存在则不覆盖）。
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    def localProps = new Properties()
+    localPropsFile.withInputStream { localProps.load(it) }
+    ['RELEASE_STORE_FILE', 'RELEASE_STORE_PASSWORD', 'RELEASE_KEY_ALIAS', 'RELEASE_KEY_PASSWORD'].each { key ->
+        def value = localProps.getProperty(key)
+        if (value != null && !project.hasProperty(key)) {
+            project.ext.set(key, value)
+        }
+    }
+}
+
 def name = "567Reader"
 // 版本号遵循 Semantic Versioning 2.0.0 (https://semver.org/lang/zh-CN/)
 // 格式：MAJOR.MINOR.PATCH[-prerelease]
