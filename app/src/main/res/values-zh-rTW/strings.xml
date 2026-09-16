@@ -836,7 +836,7 @@
     <string name="export_type">匯出格式</string>
     <string name="checkAuthor">校驗作者</string>
     <string name="search_src">搜尋原始碼</string>
-    <string name="boo_src">書籍原始碼</string>
+    <string name="book_src">書籍原始碼</string>
     <string name="toc_src">目錄原始碼</string>
     <string name="content_src">正文原始碼</string>
     <string name="list_src">列表原始碼</string>

@@ -845,7 +845,7 @@
     <string name="use_default_cover">Luôn hiển thị bìa mặc định</string>
     <string name="use_default_cover_s">Luôn hiển thị bìa mặc định, không hiển thị bìa từ mạng</string>
     <string name="search_src">Tìm kiếm mã nguồn</string>
-    <string name="boo_src">Mã nguồn sách</string>
+    <string name="book_src">Mã nguồn sách</string>
     <string name="toc_src">Mã nguồn chương</string>
     <string name="content_src">Mã nguồn nội dung</string>
     <string name="list_src">Liệt kê mã nguồn</string>

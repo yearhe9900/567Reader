@@ -832,7 +832,7 @@
     <string name="export_type">導出格式</string>
     <string name="checkAuthor">校驗作者</string>
     <string name="search_src">搜尋源碼</string>
-    <string name="boo_src">書輯源碼</string>
+    <string name="book_src">書輯源碼</string>
     <string name="toc_src">目錄源碼</string>
     <string name="content_src">正文源碼</string>
     <string name="list_src">列表源碼</string>
