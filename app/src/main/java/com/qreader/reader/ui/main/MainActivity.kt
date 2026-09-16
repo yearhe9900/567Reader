@@ -3,24 +3,24 @@
 package com.qreader.reader.ui.main
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.format.DateUtils
 import androidx.activity.addCallback
 import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.core.view.postDelayed
 import androidx.lifecycle.lifecycleScope
 import com.qreader.reader.BuildConfig
 import com.qreader.reader.R
-import com.qreader.reader.base.VMBaseActivity
+import com.qreader.reader.base.ComposeVMBaseActivity
 import com.qreader.reader.constant.AppConst.appInfo
 import com.qreader.reader.constant.EventBus
 import com.qreader.reader.constant.PreferKey
-import com.qreader.reader.databinding.ActivityMainBinding
 import com.qreader.reader.help.AppWebDav
 import com.qreader.reader.help.LifecycleHelp
 import com.qreader.reader.help.book.BookHelp
@@ -64,7 +64,6 @@ import com.qreader.reader.utils.showHelp
 import com.qreader.reader.utils.startActivity
 import com.qreader.reader.utils.startActivityForBook
 import com.qreader.reader.utils.toastOnUi
-import com.qreader.reader.utils.viewbindingdelegate.viewBinding
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -75,16 +74,15 @@ import com.qreader.reader.utils.StringUtils
 /**
  * 主界面
  *
- * 整页 Compose 迁移：Activity 保留 [VMBaseActivity] 继承（主题/系统栏/语言/返回键复用），
- * UI 层改为 [MainScreen]（Compose + HorizontalPager），三个页面均为 Compose 函数，
- * 底部导航栏为 LiquidBottomTabs 玻璃态胶囊栏。
+ * 纯 Compose：继承 [ComposeVMBaseActivity]，UI 为 [MainScreen]
+ * （Compose + HorizontalPager），底部导航栏为 LiquidBottomTabs 玻璃态胶囊栏。
  */
 @Suppress("PrivatePropertyName")
-class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
+class MainActivity : ComposeVMBaseActivity<MainViewModel>(),
     MainViewModel.CallBack {
 
-    override val binding by viewBinding(ActivityMainBinding::inflate)
     override val viewModel by viewModels<MainViewModel>()
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var exitTime: Long = 0
     private val EXIT_INTERVAL = 2000L
 
@@ -111,7 +109,6 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
         }
         upBottomMenu()
         upHomePage()
-        initView()
         onBackPressedDispatcher.addCallback(this) {
             if (selectedTab != 0) {
                 selectedTab = 0
@@ -146,30 +143,27 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
             //设置回调
             viewModel.setActivityCallback(this@MainActivity)
             //自动更新书源
-            binding.root.postDelayed(1000) {
+            mainHandler.postDelayed({
                 viewModel.ruleSubsUp()
-            }
+            }, 1000)
             readShibboleth(1500)
             //自动更新书籍
             val isAutoRefreshedBook = savedInstanceState?.getBoolean("isAutoRefreshedBook") ?: false
             if (AppConfig.autoRefreshBook && !isAutoRefreshedBook) {
-                binding.root.postDelayed(2000) {
+                mainHandler.postDelayed({
                     viewModel.upAllBookToc()
-                }
+                }, 2000)
             }
-            binding.root.postDelayed(3000) {
+            mainHandler.postDelayed({
                 viewModel.postLoad()
-            }
+            }, 3000)
         }
     }
 
-    private fun initView() {
-        binding.composeView.setViewCompositionStrategy(
-            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
-        )
-        binding.composeView.setContent {
-            var themeDialogOpen by remember { mutableStateOf(false) }
-            MainScreen(
+    @Composable
+    override fun Content() {
+        var themeDialogOpen by remember { mutableStateOf(false) }
+        MainScreen(
                 selectedTabIndex = { selectedTab },
                 onTabSelected = { position -> selectedTab = position },
                 badgeCount = badgeCount,
@@ -234,8 +228,7 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
                 themeDialogOpen = themeDialogOpen,
                 onThemeDialogOpenChange = { themeDialogOpen = it },
                 registerBookshelfBack = { bookshelfBack = it },
-            )
-        }
+        )
     }
 
     private fun upBottomMenu() {
@@ -294,7 +287,7 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
     private fun handleThemeModeSelected(value: Int) {
         themeModeIndex = value
         putPrefString(PreferKey.themeMode, value.toString())
-        binding.root.post { ThemeConfig.applyDayNight(this) }
+        mainHandler.post { ThemeConfig.applyDayNight(this) }
     }
 
     private fun showAppVersion() {
@@ -455,7 +448,7 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
     // ── 读取导入口令 ──
 
     fun readShibboleth(delay: Long) {
-        binding.root.postDelayed(delay) {
+        mainHandler.postDelayed({
             val text = this@MainActivity.getClipText()
             if (!text.isNullOrBlank()) {
                 if ("#L:" in text) {
@@ -476,6 +469,6 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
                     }
                 }
             }
-        }
+        }, delay)
     }
 }

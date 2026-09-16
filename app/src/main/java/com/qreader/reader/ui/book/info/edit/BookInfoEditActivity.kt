@@ -3,13 +3,13 @@ package com.qreader.reader.ui.book.info.edit
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.qreader.reader.base.VMBaseActivity
+import com.qreader.reader.base.ComposeVMBaseActivity
 import com.qreader.reader.constant.BookType
 import com.qreader.reader.data.entities.Book
-import com.qreader.reader.databinding.ActivityBookInfoEditBinding
 import com.qreader.reader.help.book.BookHelp
 import com.qreader.reader.help.book.addType
 import com.qreader.reader.help.book.isAudio
@@ -26,12 +26,11 @@ import com.qreader.reader.utils.inputStream
 import com.qreader.reader.utils.readUri
 import com.qreader.reader.utils.showDialogFragment
 import com.qreader.reader.utils.toastOnUi
-import com.qreader.reader.utils.viewbindingdelegate.viewBinding
 import splitties.init.appCtx
 import java.io.FileOutputStream
 
 class BookInfoEditActivity :
-    VMBaseActivity<ActivityBookInfoEditBinding, BookInfoEditViewModel>(),
+    ComposeVMBaseActivity<BookInfoEditViewModel>(),
     ChangeCoverDialog.CallBack {
 
     private val selectCover = registerForActivityResult(HandleFileContract()) {
@@ -40,7 +39,6 @@ class BookInfoEditActivity :
         }
     }
 
-    override val binding by viewBinding(ActivityBookInfoEditBinding::inflate)
     override val viewModel by viewModels<BookInfoEditViewModel>()
 
     // ── 表单字段（Compose 渲染需要可观察状态；沿用 BookInfoActivity 的 mutableStateOf 模式）──
@@ -50,45 +48,46 @@ class BookInfoEditActivity :
     private var uiCoverUrl by mutableStateOf("")
     private var uiIntro by mutableStateOf("")
 
+    @Composable
+    override fun Content() {
+        BookInfoEditScreen(
+            book = viewModel.book,
+            name = uiName,
+            onNameChange = { uiName = it },
+            author = uiAuthor,
+            onAuthorChange = { uiAuthor = it },
+            typePos = uiTypePos,
+            onTypePosChange = { uiTypePos = it },
+            coverUrl = uiCoverUrl,
+            onCoverUrlChange = { uiCoverUrl = it },
+            intro = uiIntro,
+            onIntroChange = { uiIntro = it },
+            onBack = { finish() },
+            onSave = { saveData() },
+            onChangeCover = {
+                viewModel.book?.let {
+                    showDialogFragment(ChangeCoverDialog(it.name, it.author))
+                }
+            },
+            onSelectCover = {
+                selectCover.launch {
+                    mode = HandleFileContract.IMAGE
+                }
+            },
+            onRefreshCover = {
+                // 预览已实时跟随 uiCoverUrl；此处把当前输入回写到 book.customCoverUrl，
+                // 与原 tvRefreshCover「按 URL 刷新封面」的语义保持一致。
+                viewModel.book?.customCoverUrl = uiCoverUrl
+            },
+        )
+    }
+
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         viewModel.bookData.observe(this) { upView(it) }
         if (viewModel.bookData.value == null) {
             intent.getStringExtra("bookUrl")?.let {
                 viewModel.loadBook(it)
             }
-        }
-        // 设置 Compose 内容（layout 仅含 ComposeView）
-        binding.composeView.setContent {
-            BookInfoEditScreen(
-                book = viewModel.book,
-                name = uiName,
-                onNameChange = { uiName = it },
-                author = uiAuthor,
-                onAuthorChange = { uiAuthor = it },
-                typePos = uiTypePos,
-                onTypePosChange = { uiTypePos = it },
-                coverUrl = uiCoverUrl,
-                onCoverUrlChange = { uiCoverUrl = it },
-                intro = uiIntro,
-                onIntroChange = { uiIntro = it },
-                onBack = { finish() },
-                onSave = { saveData() },
-                onChangeCover = {
-                    viewModel.book?.let {
-                        showDialogFragment(ChangeCoverDialog(it.name, it.author))
-                    }
-                },
-                onSelectCover = {
-                    selectCover.launch {
-                        mode = HandleFileContract.IMAGE
-                    }
-                },
-                onRefreshCover = {
-                    // 预览已实时跟随 uiCoverUrl；此处把当前输入回写到 book.customCoverUrl，
-                    // 与原 tvRefreshCover「按 URL 刷新封面」的语义保持一致。
-                    viewModel.book?.customCoverUrl = uiCoverUrl
-                },
-            )
         }
     }
 

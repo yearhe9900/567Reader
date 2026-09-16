@@ -4,14 +4,14 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.qreader.reader.base.BaseActivity
+import com.qreader.reader.base.ComposeBaseActivity
 import com.qreader.reader.constant.PreferKey
 import com.qreader.reader.constant.Theme
 import com.qreader.reader.data.appDb
-import com.qreader.reader.databinding.ActivityWelcomeBinding
 import com.qreader.reader.help.config.AppConfig
 import com.qreader.reader.help.config.ThemeConfig
 import com.qreader.reader.lib.theme.backgroundColor
@@ -24,15 +24,21 @@ import com.qreader.reader.utils.getPrefInt
 import com.qreader.reader.utils.getPrefString
 import com.qreader.reader.utils.setStatusBarColorAuto
 import com.qreader.reader.utils.startActivity
-import com.qreader.reader.utils.viewbindingdelegate.viewBinding
 
-open class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
-
-    override val binding by viewBinding(ActivityWelcomeBinding::inflate)
+open class WelcomeActivity : ComposeBaseActivity() {
 
     private var uiShowText by mutableStateOf(true)
     private var uiShowIcon by mutableStateOf(true)
     private var uiBackgroundPath by mutableStateOf<String?>(null)
+
+    @Composable
+    override fun Content() {
+        WelcomeScreen(
+            showText = uiShowText,
+            showIcon = uiShowIcon,
+            backgroundPath = uiBackgroundPath,
+        )
+    }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         if (intent.flags and Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT != 0) {
@@ -51,15 +57,6 @@ open class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
             }
         }
         applyCustomWelcomeBackground()
-        runCatching {
-            binding.composeView.setContent {
-                WelcomeScreen(
-                    showText = uiShowText,
-                    showIcon = uiShowIcon,
-                    backgroundPath = uiBackgroundPath,
-                )
-            }
-        }
     }
 
     override fun setupSystemBar() {

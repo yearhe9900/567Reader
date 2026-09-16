@@ -6,36 +6,34 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.qreader.reader.R
-import com.qreader.reader.base.VMBaseActivity
+import com.qreader.reader.base.ComposeVMBaseActivity
 import com.qreader.reader.constant.PreferKey
 import com.qreader.reader.data.appDb
 import com.qreader.reader.data.entities.BookSource
 import com.qreader.reader.data.entities.BookSourcePart
-import com.qreader.reader.databinding.ActivityBookSearchBinding
 import com.qreader.reader.lib.dialogs.alert
 import com.qreader.reader.ui.book.info.BookInfoActivity
 import com.qreader.reader.ui.book.source.manage.BookSourceActivity
+import com.qreader.reader.utils.applyTint
 import com.qreader.reader.utils.getPrefBoolean
 import com.qreader.reader.utils.putPrefBoolean
 import com.qreader.reader.utils.showDialogFragment
 import com.qreader.reader.utils.startActivity
 import com.qreader.reader.utils.transaction
-import com.qreader.reader.utils.viewbindingdelegate.viewBinding
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 
-class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel>(),
+class SearchActivity : ComposeVMBaseActivity<SearchViewModel>(),
     SearchScopeDialog.Callback {
 
-    override val binding by viewBinding(ActivityBookSearchBinding::inflate)
     override val viewModel by viewModels<SearchViewModel>()
 
     private var menu: Menu? = null
@@ -49,43 +47,38 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
     // 首次进入时携带的搜索关键词（用于回填输入框并直接展示结果）
     private var initialSearchKey: String = ""
 
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        receiptIntent(intent)
-        initComposeView()
-        initData()
+    @Composable
+    override fun Content() {
+        SearchScreen(
+            viewModel = viewModel,
+            onBookClick = { name, author, bookUrl ->
+                startActivity<BookInfoActivity> {
+                    putExtra("name", name)
+                    putExtra("author", author)
+                    putExtra("bookUrl", bookUrl)
+                }
+            },
+            onBookshelfBookClick = { book ->
+                startActivity<BookInfoActivity> {
+                    putExtra("name", book.name)
+                    putExtra("author", book.author)
+                    putExtra("bookUrl", book.bookUrl)
+                }
+            },
+            onSearchScopeClick = {
+                alertSearchScope()
+            },
+            onSourceManageClick = {
+                startActivity<BookSourceActivity>()
+            },
+            onBack = { finish() },
+            initialKey = initialSearchKey
+        )
     }
 
-    private fun initComposeView() {
-        binding.composeView.setViewCompositionStrategy(
-            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
-        )
-        binding.composeView.setContent {
-            SearchScreen(
-                viewModel = viewModel,
-                onBookClick = { name, author, bookUrl ->
-                    startActivity<BookInfoActivity> {
-                        putExtra("name", name)
-                        putExtra("author", author)
-                        putExtra("bookUrl", bookUrl)
-                    }
-                },
-                onBookshelfBookClick = { book ->
-                    startActivity<BookInfoActivity> {
-                        putExtra("name", book.name)
-                        putExtra("author", book.author)
-                        putExtra("bookUrl", book.bookUrl)
-                    }
-                },
-                onSearchScopeClick = {
-                    alertSearchScope()
-                },
-                onSourceManageClick = {
-                    startActivity<BookSourceActivity>()
-                },
-                onBack = { finish() },
-                initialKey = initialSearchKey
-            )
-        }
+    override fun onActivityCreated(savedInstanceState: Bundle?) {
+        receiptIntent(intent)
+        initData()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -93,12 +86,13 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
         receiptIntent(intent)
     }
 
-    override fun onCompatCreateOptionsMenu(menu: Menu): Boolean {
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.book_search, menu)
         this.menu = menu
         precisionSearchMenuItem = menu.findItem(R.id.menu_precision_search)
         precisionSearchMenuItem?.isChecked = getPrefBoolean(PreferKey.precisionSearch)
-        return super.onCompatCreateOptionsMenu(menu)
+        menu.applyTint(this)
+        return super.onCreateOptionsMenu(menu)
     }
 
     override fun onMenuOpened(featureId: Int, menu: Menu): Boolean {
@@ -141,7 +135,7 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
         return super.onMenuOpened(featureId, menu)
     }
 
-    override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.menu_precision_search -> {
                 putPrefBoolean(
@@ -162,7 +156,7 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
                 }
             }
         }
-        return super.onCompatOptionsItemSelected(item)
+        return super.onOptionsItemSelected(item)
     }
 
     private fun initData() {
@@ -206,10 +200,6 @@ class SearchActivity : VMBaseActivity<ActivityBookSearchBinding, SearchViewModel
 
     private fun alertSearchScope() {
         showDialogFragment<SearchScopeDialog>()
-    }
-
-    override fun finish() {
-        super.finish()
     }
 
     companion object {

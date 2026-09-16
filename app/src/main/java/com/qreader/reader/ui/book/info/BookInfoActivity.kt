@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.view.menu.MenuBuilder
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +28,7 @@ import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.qreader.reader.R
-import com.qreader.reader.base.VMBaseActivity
+import com.qreader.reader.base.ComposeVMBaseActivity
 import com.qreader.reader.constant.BookType
 import com.qreader.reader.constant.EventBus
 import com.qreader.reader.constant.Theme
@@ -36,7 +37,6 @@ import com.qreader.reader.data.entities.BaseSource
 import com.qreader.reader.data.entities.Book
 import com.qreader.reader.data.entities.BookChapter
 import com.qreader.reader.data.entities.BookSource
-import com.qreader.reader.databinding.ActivityBookInfoComposeBinding
 import com.qreader.reader.exception.NoStackTraceException
 import com.qreader.reader.help.AppWebDav
 import com.qreader.reader.help.GlideImageGetter
@@ -95,7 +95,6 @@ import com.qreader.reader.utils.setMarkdown
 import com.qreader.reader.utils.showDialogFragment
 import com.qreader.reader.utils.startActivity
 import com.qreader.reader.utils.toastOnUi
-import com.qreader.reader.utils.viewbindingdelegate.viewBinding
 import io.noties.markwon.Markwon
 import io.noties.markwon.ext.tables.TablePlugin
 import io.noties.markwon.html.HtmlPlugin
@@ -105,16 +104,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class BookInfoActivity :
-    VMBaseActivity<ActivityBookInfoComposeBinding, BookInfoViewModel>(
-        toolBarTheme = Theme.Dark,
-        showOpenMenuIcon = false
+    ComposeVMBaseActivity<BookInfoViewModel>(
+        toolBarTheme = Theme.Dark
     ),
     GroupSelectDialog.CallBack,
     ChangeBookSourceDialog.CallBack,
     ChangeCoverDialog.CallBack,
     VariableDialog.Callback {
 
-    override val binding by viewBinding(ActivityBookInfoComposeBinding::inflate)
     override val viewModel by viewModels<BookInfoViewModel>()
 
     // ── Compose 状态变量 ──
@@ -137,7 +134,8 @@ class BookInfoActivity :
     private var deleteDialogCheckBoxChecked by mutableStateOf(false)
 
     // ── 简介容器（由 Activity 管理，Compose 通过 AndroidView 展示）──
-    private lateinit var introContainer: FrameLayout
+    // lazy：Content() 在 onActivityCreated 之前组合，不能等 lateinit 在 onActivityCreated 里赋值
+    private val introContainer by lazy { FrameLayout(this) }
     private var initIntroView = false
     private var pooledWebView: PooledWebView? = null
 
@@ -253,13 +251,9 @@ class BookInfoActivity :
     private val book get() = viewModel.getBook(false)
 
     @SuppressLint("PrivateResource")
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        // 创建简介容器
-        introContainer = FrameLayout(this)
-
-        // 设置 Compose 内容
-        binding.composeView.setContent {
-            BookInfoScreen(
+    @Composable
+    override fun Content() {
+        BookInfoScreen(
                 book = viewModel.bookData.value,
                 bookName = uiBookName,
                 author = uiAuthor,
@@ -467,8 +461,9 @@ class BookInfoActivity :
                 },
                 onDeleteDialogCancel = { deleteDialogOpen = false },
             )
-        }
+    }
 
+    override fun onActivityCreated(savedInstanceState: Bundle?) {
         // 观察 ViewModel
         viewModel.bookData.observe(this) { showBook(it) }
         viewModel.chapterListData.observe(this) { upLoading(false, it) }
@@ -476,13 +471,13 @@ class BookInfoActivity :
         viewModel.initData(intent)
     }
 
-    override fun onCompatCreateOptionsMenu(menu: Menu): Boolean {
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.book_info, menu)
         editMenuItem = menu.findItem(R.id.menu_edit)
         menuCustomBtn = menu.findItem(R.id.menu_custom_btn).also {
             it.isVisible = viewModel.hasCustomBtn
         }
-        return super.onCompatCreateOptionsMenu(menu)
+        return super.onCreateOptionsMenu(menu)
     }
 
     override fun onMenuOpened(featureId: Int, menu: Menu): Boolean {
@@ -538,9 +533,9 @@ class BookInfoActivity :
         }
     }
 
-    override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
         handleMenuAction(item.itemId, item.isChecked)
-        return super.onCompatOptionsItemSelected(item)
+        return super.onOptionsItemSelected(item)
     }
 
     /**

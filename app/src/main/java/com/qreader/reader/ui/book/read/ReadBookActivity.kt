@@ -95,7 +95,6 @@ import com.qreader.reader.ui.book.searchContent.SearchContentActivity
 import com.qreader.reader.ui.book.searchContent.SearchResult
 import com.qreader.reader.model.SourceCallBack
 import com.qreader.reader.ui.book.source.edit.BookSourceEditActivity
-import com.qreader.reader.ui.book.toc.TocActivityResult
 import com.qreader.reader.ui.book.toc.rule.TxtTocRuleDialog
 import com.qreader.reader.ui.browser.WebViewActivity
 import com.qreader.reader.ui.dict.DictDialog
@@ -193,12 +192,6 @@ class ReadBookActivity : BaseReadBookActivity(),
     /** 章节跳转是否已确认过（对齐原版 ReadMenu.confirmSkipToChapter） */
     private var confirmSkipToChapter = false
 
-    private val tocActivity =
-        registerForActivityResult(TocActivityResult()) {
-            it?.let {
-                viewModel.openChapter(it[0] as Int, it[1] as Int)
-            }
-        }
     private val sourceEditActivity =
         registerForActivityResult(StartActivityContract(BookSourceEditActivity::class.java)) {
             if (it.resultCode == RESULT_OK) {
