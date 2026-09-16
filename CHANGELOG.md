@@ -118,3 +118,35 @@
 * 修复目录页搜索按钮「点击无效」（对齐胶囊玻璃搜索框范式）。
 * 全部书签页（AllBookmarkActivity）迁移 Compose：玻璃顶栏 + LazyColumn 粘性分组头 + 玻璃下拉菜单。
 * 输出 Compose 剩余布局盘点报告（158 布局，页面级 27 个分档）。
+
+**2026/09/12**
+
+* 阅读统计页接入底部导航栏第 2 位（Compose 页 + 玻璃标题栏）。
+* 修正导航栏跨页 tab index；统计标题栏对齐 GlassTitleBar。
+* release 签名改为从 local.properties 自动加载；debug 改回默认调试证书。
+
+**2026/09/13**
+
+* 阅读页多项玻璃与主界面修复（页脚、亮度条、统计页、导航栏色差折射等）。
+* 页脚固定为原版 legado 两栏：左章节名，右「页码+进度」；并处理页眉/页脚同抢 chapterTitle。
+
+**2026/09/14**
+
+* 阅读页顶栏改为显示书名；设置里「阅读记录」入口关闭，删除 ReadRecordActivity 与相关死代码（统计页保留数据层）。
+* 新增 ComposeBaseActivity / ComposeVMBaseActivity，去掉 ViewBinding 壳；迁移 Main / Welcome / QrCode / AllBookmark / Config / Search / BookInfo / BookInfoEdit。
+* ExploreFragment 等主界面死代码清理。
+* TocActivity 迁移为独立 Compose 目录页（TocScreen），删除旧 Fragment/Adapter。
+* 点击区域设置改为全屏 3×3 覆盖层，背景 blur 压暗；打开时隐藏设置面板。
+
+**2026/09/15**
+
+* 移除二维码扫描与导入整套功能（ui.qrcode、QRCodeUtils、shareWithQr、各入口菜单与 Manifest）。
+* 清理 Toc 迁移后死资源（activity_chapter_list / item_bookmark / book_toc 菜单）。
+* 统计页对齐设置页两层结构（固定渐变采样层 + 内容层），标题栏/导航栏补 chromaticAberration。
+* 修复 showDiscovery 下页码错位导致「设置」标题丢失。
+* 书架下拉刷新 indicator 下移至标题栏下方；显示亮度调节控件、绘制优化默认开启。
+* SwitchPreference 列表复用后点击无动画：DisposeOnDetachedFromWindow + attach 重建 + FlatToggle 补动画。
+
+**2026/09/16**
+
+* 各语言包 boo_src 统一为 book_src；book_source_debug 菜单引用修正。
