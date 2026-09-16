@@ -11,7 +11,7 @@ import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.tabs.TabLayout
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.google.gson.Gson
 import com.qreader.reader.R
 import com.qreader.reader.base.VMBaseActivity
 import com.qreader.reader.constant.BookSourceType
@@ -35,7 +35,6 @@ import com.qreader.reader.ui.book.source.debug.BookSourceDebugActivity
 import com.qreader.reader.ui.code.CodeEditActivity
 import com.qreader.reader.ui.file.HandleFileContract
 import com.qreader.reader.ui.login.SourceLoginActivity
-import com.qreader.reader.ui.qrcode.QrCodeResult
 import com.qreader.reader.ui.widget.dialog.UrlOptionDialog
 import com.qreader.reader.ui.widget.dialog.VariableDialog
 import com.qreader.reader.ui.widget.keyboard.KeyboardToolPop
@@ -50,7 +49,6 @@ import com.qreader.reader.utils.sendToClip
 import com.qreader.reader.utils.setEdgeEffectColor
 import com.qreader.reader.utils.setOnApplyWindowInsetsListenerCompat
 import com.qreader.reader.utils.share
-import com.qreader.reader.utils.shareWithQr
 import com.qreader.reader.utils.showDialogFragment
 import com.qreader.reader.utils.showHelp
 import com.qreader.reader.utils.startActivity
@@ -78,12 +76,6 @@ class BookSourceEditActivity :
     private val contentEntities: ArrayList<EditEntity> = ArrayList()
 
     //    private val reviewEntities: ArrayList<EditEntity> = ArrayList()
-    private val qrCodeResult = registerForActivityResult(QrCodeResult()) {
-        it ?: return@registerForActivityResult
-        viewModel.importSource(it) { source ->
-            upSourceView(source)
-        }
-    }
     private val selectDoc = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
             if (uri.isContentScheme()) {
@@ -176,13 +168,7 @@ class BookSourceEditActivity :
             R.id.menu_auto_complete -> viewModel.autoComplete = !viewModel.autoComplete
             R.id.menu_copy_source -> sendToClip(GSON.toJson(getSource()))
             R.id.menu_paste_source -> viewModel.pasteSource { upSourceView(it) }
-            R.id.menu_qr_code_camera -> qrCodeResult.launch()
             R.id.menu_share_str -> share(GSON.toJson(getSource()))
-            R.id.menu_share_qr -> shareWithQr(
-                GSON.toJson(getSource()),
-                getString(R.string.share_book_source),
-                ErrorCorrectionLevel.L
-            )
 
             R.id.menu_help -> showHelp("ruleHelp")
             R.id.menu_login -> viewModel.save(getSource()) { source ->

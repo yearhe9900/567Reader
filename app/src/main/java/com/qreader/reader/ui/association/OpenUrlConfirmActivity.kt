@@ -1,16 +1,15 @@
 package com.qreader.reader.ui.association
 
 import android.os.Bundle
-import com.qreader.reader.base.BaseActivity
+import androidx.compose.runtime.Composable
+import com.qreader.reader.base.ComposeBaseActivity
 import com.qreader.reader.constant.SourceType
-import com.qreader.reader.databinding.ActivityTranslucenceBinding
 import com.qreader.reader.utils.showDialogFragment
-import com.qreader.reader.utils.viewbindingdelegate.viewBinding
 
-class OpenUrlConfirmActivity :
-    BaseActivity<ActivityTranslucenceBinding>() {
+class OpenUrlConfirmActivity : ComposeBaseActivity() {
 
-    override val binding by viewBinding(ActivityTranslucenceBinding::inflate)
+    @Composable
+    override fun Content() {}
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         intent.getStringExtra("uri")?.let {

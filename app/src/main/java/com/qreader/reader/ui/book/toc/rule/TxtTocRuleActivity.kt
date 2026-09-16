@@ -20,7 +20,6 @@ import com.qreader.reader.lib.dialogs.alert
 import com.qreader.reader.lib.theme.primaryColor
 import com.qreader.reader.ui.association.ImportTxtTocRuleDialog
 import com.qreader.reader.ui.file.HandleFileContract
-import com.qreader.reader.ui.qrcode.QrCodeResult
 import com.qreader.reader.ui.widget.SelectActionBar
 import com.qreader.reader.ui.widget.recycler.DragSelectTouchHelper
 import com.qreader.reader.ui.widget.recycler.ItemTouchCallback
@@ -54,10 +53,6 @@ class TxtTocRuleActivity : VMBaseActivity<ActivityTxtTocRuleBinding, TxtTocRuleV
         TxtTocRuleAdapter(this, this)
     }
     private val importTocRuleKey = "tocRuleUrl"
-    private val qrCodeResult = registerForActivityResult(QrCodeResult()) {
-        it ?: return@registerForActivityResult
-        showDialogFragment(ImportTxtTocRuleDialog(it))
-    }
     private val importDoc = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
             showDialogFragment(ImportTxtTocRuleDialog(uri.toString()))
@@ -157,7 +152,6 @@ class TxtTocRuleActivity : VMBaseActivity<ActivityTxtTocRuleBinding, TxtTocRuleV
             }
 
             R.id.menu_import_onLine -> showImportDialog()
-            R.id.menu_import_qr -> qrCodeResult.launch()
             R.id.menu_import_default -> viewModel.importDefault()
             R.id.menu_help -> showHelp("txtTocRuleHelp")
 

@@ -27,7 +27,6 @@ import com.qreader.reader.lib.theme.primaryColor
 import com.qreader.reader.lib.theme.primaryTextColor
 import com.qreader.reader.ui.association.ImportReplaceRuleDialog
 import com.qreader.reader.ui.file.HandleFileContract
-import com.qreader.reader.ui.qrcode.QrCodeResult
 import com.qreader.reader.ui.replace.edit.ReplaceEditActivity
 import com.qreader.reader.ui.widget.SelectActionBar
 import com.qreader.reader.ui.widget.recycler.DragSelectTouchHelper
@@ -73,10 +72,6 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
     private var groupMenu: SubMenu? = null
     private var replaceRuleFlowJob: Job? = null
     private var dataInit = false
-    private val qrCodeResult = registerForActivityResult(QrCodeResult()) {
-        it ?: return@registerForActivityResult
-        showDialogFragment(ImportReplaceRuleDialog(it))
-    }
     private val editActivity =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == RESULT_OK) {
@@ -269,8 +264,6 @@ class ReplaceRuleActivity : VMBaseActivity<ActivityReplaceRuleBinding, ReplaceRu
                 mode = HandleFileContract.FILE
                 allowExtensions = arrayOf("txt", "json")
             }
-
-            R.id.menu_import_qr -> qrCodeResult.launch()
             R.id.menu_help -> showHelp("replaceRuleHelp")
             R.id.menu_group_null -> {
                 searchView.setQuery(getString(R.string.no_group), true)

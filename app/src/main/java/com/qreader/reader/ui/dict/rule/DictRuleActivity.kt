@@ -21,7 +21,6 @@ import com.qreader.reader.lib.dialogs.alert
 import com.qreader.reader.lib.theme.primaryColor
 import com.qreader.reader.ui.association.ImportDictRuleDialog
 import com.qreader.reader.ui.file.HandleFileContract
-import com.qreader.reader.ui.qrcode.QrCodeResult
 import com.qreader.reader.ui.widget.SelectActionBar
 import com.qreader.reader.ui.widget.recycler.DragSelectTouchHelper
 import com.qreader.reader.ui.widget.recycler.ItemTouchCallback
@@ -51,10 +50,6 @@ class DictRuleActivity : VMBaseActivity<ActivityDictRuleBinding, DictRuleViewMod
     override val binding by viewBinding(ActivityDictRuleBinding::inflate)
     private val importRecordKey = "dictRuleUrls"
     private val adapter by lazy { DictRuleAdapter(this, this) }
-    private val qrCodeResult = registerForActivityResult(QrCodeResult()) {
-        it ?: return@registerForActivityResult
-        showDialogFragment(ImportDictRuleDialog(it))
-    }
     private val importDoc = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
             showDialogFragment(ImportDictRuleDialog(uri.toString()))
@@ -157,7 +152,6 @@ class DictRuleActivity : VMBaseActivity<ActivityDictRuleBinding, DictRuleViewMod
             }
 
             R.id.menu_import_onLine -> showImportDialog()
-            R.id.menu_import_qr -> qrCodeResult.launch()
             R.id.menu_import_default -> viewModel.importDefault()
             R.id.menu_help -> showHelp("dictRuleHelp")
         }

@@ -41,7 +41,6 @@ import com.qreader.reader.ui.book.source.debug.BookSourceDebugActivity
 import com.qreader.reader.ui.book.source.edit.BookSourceEditActivity
 import com.qreader.reader.ui.config.CheckSourceConfig
 import com.qreader.reader.ui.file.HandleFileContract
-import com.qreader.reader.ui.qrcode.QrCodeResult
 import com.qreader.reader.ui.widget.SelectActionBar
 import com.qreader.reader.ui.widget.recycler.DragSelectTouchHelper
 import com.qreader.reader.ui.widget.recycler.ItemTouchCallback
@@ -105,10 +104,6 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
     private var snackBar: Snackbar? = null
     private var groupSourcesByDomain = false
     private val hostMap = hashMapOf<String, String>()
-    private val qrResult = registerForActivityResult(QrCodeResult()) {
-        it ?: return@registerForActivityResult
-        showDialogFragment(ImportBookSourceDialog(it))
-    }
     private val importDoc = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
             showDialogFragment(ImportBookSourceDialog(uri.toString()))
@@ -188,7 +183,6 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
     override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.menu_add_book_source -> startActivity<BookSourceEditActivity>()
-            R.id.menu_import_qr -> qrResult.launch()
             R.id.menu_group_manage -> showDialogFragment<GroupManageDialog>()
             R.id.menu_import_local -> importDoc.launch {
                 mode = HandleFileContract.FILE

@@ -29,7 +29,6 @@ import com.qreader.reader.lib.theme.primaryColor
 import com.qreader.reader.model.localBook.TextFile
 import com.qreader.reader.ui.association.ImportTxtTocRuleDialog
 import com.qreader.reader.ui.file.HandleFileContract
-import com.qreader.reader.ui.qrcode.QrCodeResult
 import com.qreader.reader.ui.widget.recycler.ItemTouchCallback
 import com.qreader.reader.ui.widget.recycler.VerticalDivider
 import com.qreader.reader.utils.ACache
@@ -66,10 +65,6 @@ class TxtTocRuleDialog() : BaseDialogFragment(R.layout.dialog_toc_regex),
     private val adapter by lazy { TocRegexAdapter(requireContext()) }
     var selectedName: String? = null
     private var durRegex: String? = null
-    private val qrCodeResult = registerForActivityResult(QrCodeResult()) {
-        it ?: return@registerForActivityResult
-        showDialogFragment(ImportTxtTocRuleDialog(it))
-    }
     private val importDoc = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
             showDialogFragment(ImportTxtTocRuleDialog(uri.toString()))
@@ -157,7 +152,6 @@ class TxtTocRuleDialog() : BaseDialogFragment(R.layout.dialog_toc_regex),
             }
 
             R.id.menu_import_onLine -> showImportDialog()
-            R.id.menu_import_qr -> qrCodeResult.launch()
             R.id.menu_import_default -> viewModel.importDefault()
             R.id.menu_help -> showHelp("txtTocRuleHelp")
         }
