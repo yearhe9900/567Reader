@@ -50,7 +50,6 @@ import com.qreader.reader.ui.config.ConfigTag
 import com.qreader.reader.ui.dict.rule.DictRuleActivity
 import com.qreader.reader.ui.file.FileManageActivity
 import com.qreader.reader.ui.book.explore.ExploreShowActivity
-import com.qreader.reader.ui.about.ReadRecordActivity
 import com.qreader.reader.ui.replace.ReplaceRuleActivity
 import com.qreader.reader.ui.widget.dialog.TextDialog
 import com.qreader.reader.utils.clearClip
@@ -272,7 +271,6 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
                 putExtra("configTag", ConfigTag.THEME_CONFIG)
             }
             "fileManage" -> startActivity<FileManageActivity>()
-            "readRecord" -> startActivity<ReadRecordActivity>()
             "appVersion" -> showAppVersion()
             "exit" -> finish()
         }

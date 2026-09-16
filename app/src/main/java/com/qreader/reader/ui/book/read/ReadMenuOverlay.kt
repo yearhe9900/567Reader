@@ -159,7 +159,7 @@ fun ReadMenuOverlay(
                         }
                         Spacer(Modifier.width(4.dp))
                         BasicText(
-                            text = state.chapterName,
+                            text = state.bookName,
                             style = TextStyle(color = contentColor, fontSize = 16.sp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

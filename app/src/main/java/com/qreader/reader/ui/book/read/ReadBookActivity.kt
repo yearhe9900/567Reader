@@ -1230,6 +1230,7 @@ class ReadBookActivity : BaseReadBookActivity(),
 
     private fun upBookViewState() {
         val book = ReadBook.book ?: return
+        readPageState.bookName = book.name
         readPageState.chapterName = book.durChapterTitle ?: ""
         readPageState.isLocalBook = book.isLocal
         upSeekBarState()

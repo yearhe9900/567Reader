@@ -25,6 +25,9 @@ class ReadPageOverlayState {
     /** 菜单能否显示（触摸未进行中才可） */
     var canShowMenu by mutableStateOf(true)
 
+    /** 当前书名（菜单顶栏标题） */
+    var bookName by mutableStateOf("")
+
     /** 当前章节名 */
     var chapterName by mutableStateOf("")
 
